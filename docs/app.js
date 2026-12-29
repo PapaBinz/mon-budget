@@ -12,6 +12,7 @@ const dim=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
 const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
 const un=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s);return m?dn(+m[1],m[2]-1,+m[3]):null;};
 const fmt=(n,o)=>new Date(n*864e5).toLocaleDateString(LC(),Object.assign({timeZone:'UTC'},o));
+const dot=s=>s.endsWith('.')?s:s+'.';
 const short=n=>{const y=D(n).y!==D(today()).y;return fmt(n,Object.assign({day:'numeric',month:'short'},y?{year:'numeric'}:{}));};
 /* ---------- argent en cents ---------- */
 const dec=c=>({minimumFractionDigits:c%100?2:0,maximumFractionDigits:2});
@@ -128,9 +129,9 @@ function home(){
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
   h+='<div class="seg">'+[['j',L('Jour','Day')],['s',L('Semaine','Week')],['m',L('Mois','Month')],['a',L('Année','Year')]].map(v=>'<button data-do="view" data-v="'+v[0]+'" aria-pressed="'+(v[0]===view)+'">'+v[1]+'</button>').join('')+'</div>';
   h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(last.x)+'</small><b class="'+(last.b<0?'neg':'')+'" style="font-size:20px">'+money(last.b)+'</b></div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div>';
-  h+='<div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
-  h+='<small'+(P.neg!==null?' class="neg"':'')+'>'+(P.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+short(P.neg)+'. ':'')+L('Le plus bas : ','Lowest: ')+money(P.low)+', '+short(P.lowD)+'.</small>';
-  h+='<h2>'+L('À venir','Coming up')+'</h2>'+(up.length?up.slice(0,more).map(e=>evRow(e)).join('')+(up.length>more?'<button class="wide" data-do="more">'+L('Voir la suite','Show more')+'</button>':''):'<p class="mu">'+L('Rien de prévu pour l’instant.','Nothing planned yet.')+'</p><button class="main wide" data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button>');
+  h+='<small'+(P.neg!==null?' class="neg"':'')+'>'+(P.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(P.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(P.low)+', '+dot(short(P.lowD))+'</small>';
+  h+='<h2>'+L('À venir','Coming up')+'</h2>'+(up.length?up.slice(0,more).map(e=>evRow(e)).join('')+(up.length>more?'<button class="wide" data-do="more">'+L('Voir la suite','Show more')+'</button>':'')+(more>6&&up.length>6?'<button class="wide" data-do="less">'+L('Voir moins','Show less')+'</button>':''):'<p class="mu">'+L('Rien de prévu pour l’instant.','Nothing planned yet.')+'</p><button class="main wide" data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button>');
+  h+='<h2>'+L('Graphique','Chart')+'</h2><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
   setTimeout(()=>plot(P),0);
   return h;
 }
@@ -274,6 +275,7 @@ document.addEventListener('click',ev=>{
     case'undo':{const h=S.hist.find(x=>x.id===b.dataset.id);if(h){S.hist=S.hist.filter(x=>x!==h);if(h.app)S.bal-=h.s*h.a;save();toast(L('Annulé','Undone')+(h.app?L(', solde corrigé',', balance corrected'):''));}break;}
     case'view':view=b.dataset.v;draw();break;
     case'more':more+=12;draw();break;
+    case'less':more=6;draw();break;
     case'moreHist':histMax+=60;draw();break;
     case'theme':S.bg=b.dataset.c;S.line=null;save();break;
     case'lang':S.lang=b.dataset.l;save();break;
