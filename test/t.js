@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),A=require('assert');
-const root=path.join(__dirname,'../app'),ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const root=path.join(__dirname,'../docs'),ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=path.join(root,q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':ty[path.extname(f)]||'text/plain'});r.end(b);});}).listen(8123);
 (async()=>{
 const br=await chromium.launch();
