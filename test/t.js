@@ -21,12 +21,18 @@ await nav('home');await wide('home');
 const ds=(a,b)=>Math.round((Date.UTC(...b)-Date.UTC(...a))/864e5);
 let exp=125050+12*200000-78000*12-10000*3-5000-185000-225*(ds([2026,11,29],[2027,10,30])+1);
 // 12e point = 30 nov. 2027 si le 31 déc. 2026 est le 1er
-const lab=await T('.line small').first().innerText();A(/30 nov\. 2027/.test(lab)||/31 déc\. 2027/.test(lab),lab);
+const lab=await T('.gl small').first().innerText();A(/30 nov\. 2027/.test(lab)||/31 déc\. 2027/.test(lab),lab);
 const dec=/déc/.test(lab),E=[2027,dec?11:10,dec?31:30];
 exp=125050+(dec?12:11)*200000-(dec?12:11)*78000-30000-5000-185000-225*(ds([2026,11,29],E)+1)-17000*(Math.floor(ds([2027,0,8],E)/14)+1)-16000*(Math.floor(ds([2026,11,31],E)/7)+1);
 const num=s=>Math.round(parseFloat(s.replace('−','-').replace(/[^\d,-]/g,'').replace(',','.'))*100);
-A.equal(num(await T('.line b').innerText()),exp);console.log('projection ok',lab,exp/100);
+A.equal(num(lab.split(' : ')[1]),exp);console.log('projection ok',lab,exp/100);
 for(const v of['Jour','Semaine','Mois','Année']){await btn(v).click();const o=await T('#span option').evaluateAll(x=>x.map(y=>y.value));for(const k of o){await T('#span').selectOption(k);}}
+// solde prévu du haut : toujours le même jour le mois prochain, peu importe le graphique
+{const want=()=>T('.line').innerText(),h0=await want();A(/29 janv\. 2027/.test(h0),h0);
+const m=125050-225*32-78000-17000*2-10000-5000-16000*5;A.equal(num(/\n(.*\$)/.exec(h0)[1]),m);
+for(const v of['Jour','Semaine','Mois','Année']){await btn(v).click();A.equal(await want(),h0);}
+for(const [d,x] of[['2027-01-31','28 févr'],['2028-01-30','29 févr'],['2027-12-31','31 janv. 2028'],['2027-04-30','30 mai']]){await p.clock.setFixedTime(new Date(d+'T11:00:00-05:00'));await p.reload();const y=await want();A(y.includes(x),d+' '+y);}
+await p.clock.setFixedTime(new Date('2026-12-29T11:00:00-05:00'));await p.reload();}
 // payé / annuler
 await T('[data-do=pay]').first().click();let s=await st();A.equal(s.hist.length,1);A.equal(s.bal,125050-225);
 await nav('hist');await btn('Annuler Café').click();s=await st();A.equal(s.bal,125050);A.equal(s.hist.length,0);

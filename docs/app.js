@@ -88,15 +88,22 @@ const doneSet=()=>new Set(S.hist.map(h=>h.item+':'+h.orig));
 const byDue=(x,y)=>x.due-y.due||y.t.s-x.t.s||x.t.n.localeCompare(y.t.n,'fr');
 const events=to=>{const d=doneSet();return S.items.flatMap(t=>occ(t,to+62,d)).filter(e=>e.due<=to).sort(byDue);};
 const next=t=>occ(t,today()+366*60,doneSet(),1)[0]||null;
+// Solde à la fin de chaque jour jusqu'à `end`, avec le plus bas et le premier jour sous zéro
+function flow(end){
+  const n=today(),sum=new Array(end-n+1).fill(0);
+  for(const e of events(end))sum[Math.max(0,e.due-n)]+=e.t.s*e.a;
+  let b=S.bal||0,low=Infinity,lowD=n,neg=null;const cum=sum.map((v,i)=>{b+=v;if(b<low){low=b;lowD=n+i;}if(b<0&&neg===null)neg=n+i;return b;});
+  return{cum,low,lowD,neg,end,b};
+}
+// Même jour le mois prochain : 29 déc. -> 29 janv., 31 janv. -> 28 févr.
+const monthOn=()=>{const t=D(today());return dn(t.y,t.m+1,Math.min(t.d,dim(t.y,t.m+1)));};
 function project(){
   const n=today(),N=span[view],t=D(n);let pts=[];
   if(view==='j')for(let i=0;i<=N;i++)pts.push(n+i);
   if(view==='s')for(let i=0;i<=N;i++)pts.push(n+7*i);
   if(view==='m'){pts=[n];for(let i=0;i<=N;i++){const x=dn(t.y,t.m+i+1,0);if(x>n)pts.push(x);}}
   if(view==='a'){pts=[n];for(let i=0;i<=N;i++){const x=dn(t.y+i,11,31);if(x>n)pts.push(x);}}
-  const end=pts[pts.length-1],sum=new Array(end-n+1).fill(0);
-  for(const e of events(end))sum[Math.max(0,e.due-n)]+=e.t.s*e.a;
-  let b=S.bal||0,low=Infinity,lowD=n,neg=null;const cum=sum.map((v,i)=>{b+=v;if(b<low){low=b;lowD=n+i;}if(b<0&&neg===null)neg=n+i;return b;});
+  const end=pts[pts.length-1],{cum,low,lowD,neg}=flow(end);
   const lab=x=>x===n?L('auj.','today'):view==='a'?String(D(x).y):view==='m'?fmt(x,{month:'short',year:'2-digit'}):fmt(x,{day:'numeric',month:'short'});
   // Le premier point est le solde réel d'aujourd'hui
   return{pts:pts.map((x,i)=>({x,l:lab(x),b:i?cum[x-n]:(S.bal||0)})),low,lowD,neg,end};
@@ -133,16 +140,17 @@ function reply(){const r=$('#ar');r.innerHTML=aide.answer($('#aq').value);r.hidd
 function home(){
   const n=today(),ev=events(n+400),late=ev.filter(e=>e.due<n),up=ev.filter(e=>e.due>=n),nx=up[0];
   let b=S.bal||0;ev.forEach(e=>{b+=e.t.s*e.a;e.after=b;});
-  const P=project(),last=P.pts[P.pts.length-1];
+  const P=project(),last=P.pts[P.pts.length-1],Q=flow(monthOn());
+  const lows=R=>'<small'+(R.neg!==null?' class="neg"':'')+'>'+(R.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(R.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(R.low)+', '+dot(short(R.lowD))+'</small>';
   let h='<div class="head"><h1>'+L('Mon budget','My budget')+'</h1><span class="mu">'+fmt(n,{weekday:'short',day:'numeric',month:'long'})+'</span></div>'+banner();
   if(S.bal===null&&!S.items.length)return h+'<div style="margin-top:12px">'+langs()+'</div><div class="note"><h2 style="margin-top:0">'+L('Pour commencer','Getting started')+'</h2><p>'+L('Entrez le solde de votre compte, puis ajoutez vos paiements et vos revenus. Vous pourrez tout corriger ensuite.','Enter your account balance, then add your payments and income. You can correct everything later.')+'</p><div class="acts"><button class="main" data-do="bal">'+L('Entrer mon solde','Enter my balance')+'</button><button data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button><button data-do="demo">'+L('Essayer avec un exemple','Try an example')+'</button></div></div>';
   if(S.ex)h+='<div class="note"><p>'+L('Ce sont des chiffres fictifs, pour essayer.','These are made-up numbers, just to try it out.')+'</p><button class="wide" data-do="endDemo">'+L('Effacer l’exemple et commencer','Clear the example and start')+'</button></div>';
   h+='<div class="two" style="margin-top:12px"><button class="tile" data-do="bal"><small>'+L('Solde du compte','Account balance')+'</small>'+big(S.bal||0)+'<small>'+(S.bal===null?L('Touchez pour l’entrer','Tap to enter it'):L('Touchez pour corriger','Tap to correct'))+'</small></button><div class="tile"><small>'+(nx&&nx.t.s>0?L('Prochain revenu','Next income'):L('Prochain paiement','Next payment'))+'</small>'+(nx?big(nx.t.s*nx.a)+'<small>'+esc(nx.t.n)+', '+short(nx.due)+'</small>':'<b>'+L('Aucun','None')+'</b>')+'</div></div>';
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
-  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(last.x)+'</small><b class="'+(last.b<0?'neg':'')+'" style="font-size:20px">'+money(last.b)+'</b><small'+(P.neg!==null?' class="neg"':'')+'>'+(P.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(P.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(P.low)+', '+dot(short(P.lowD))+'</small></div><button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button></div>';
+  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(Q.end)+'</small><b class="'+(Q.b<0?'neg':'')+'" style="font-size:20px">'+money(Q.b)+'</b>'+lows(Q)+'</div><button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button></div>';
   h+='<h2>'+L('À venir','Coming up')+'</h2>'+(up.length?'<small style="margin-bottom:6px">'+L('Sous chaque montant : votre solde ensuite.','Under each amount: your balance after it.')+'</small>'+up.slice(0,more).map(e=>evRow(e)).join('')+(up.length>more?'<button class="wide" data-do="more">'+L('Voir la suite','Show more')+'</button>':'')+(more>6&&up.length>6?'<button class="wide" data-do="less">'+L('Voir moins','Show less')+'</button>':''):'<p class="mu">'+L('Rien de prévu pour l’instant.','Nothing planned yet.')+'</p><button class="main wide" data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button>');
   h+='<div class="seg">'+[['j',L('Jour','Day')],['s',L('Semaine','Week')],['m',L('Mois','Month')],['a',L('Année','Year')]].map(v=>'<button data-do="view" data-v="'+v[0]+'" aria-pressed="'+(v[0]===view)+'">'+v[1]+'</button>').join('')+'</div>';
-  h+='<div class="gl"><div><h2>'+L('Graphique','Chart')+'</h2><small>'+short(last.x)+L(' : ',': ')+money(last.b)+'</small></div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
+  h+='<div class="gl"><div><h2>'+L('Graphique','Chart')+'</h2><small>'+short(last.x)+L(' : ',': ')+money(last.b)+'</small>'+lows(P)+'</div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
   setTimeout(()=>plot(P),0);
   return h;
 }

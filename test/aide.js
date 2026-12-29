@@ -52,11 +52,11 @@ await ask('solde en 2035','31 décembre 2035');await ask('solde en 2099','50 ans
 await ask('Quel temps fait-il demain ?','pas compris');await ask('Quand vais-je avoir 10 000 $','pas compris');await ask('<img src=x onerror=alert(1)>','pas compris');await ask('  ','Écrivez');
 // même chiffre que la page d'accueil
 const h=(await p.locator('.line').innerText()).replace(/[\u00a0\u202f]/g,' '),d=/Solde prévu, (.*)/.exec(h)[1];const v=/\n([\d ,]+ \$)/.exec(h)[1];await ask('solde '+d,v);
-await ask('le plus bas',/Le plus bas : ([\d ,]+ \$)/.exec(h)[1]);
+const gl=(await p.locator('.gl').innerText()).replace(/[\u00a0\u202f]/g,' ');await ask('le plus bas',/Le plus bas : ([\d ,]+ \$)/.exec(gl)[1]);
 // les exemples donnent tous une réponse
 for(let i=0;i<await p.locator('.idea').count();i++){await p.locator('.idea').nth(i).click();const t=await p.locator('#ar').innerText();A(!/pas compris/.test(t));}
 await p.locator('.idea').nth(1).click();A(await p.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth;}));await p.screenshot({path:'/tmp/a2.png'});
-await b('Fermer').click();await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a1.png'});
+await b('Fermer').click();await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a1.png'});await p.locator('.chart').scrollIntoViewIfNeeded();await p.evaluate(()=>scrollTo(0,1e5));await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a4.png'});
 await p.locator('nav [data-p=set]').click();await b('English').click();await p.locator('nav [data-p=home]').click();await b('Ask PapaBinZ a question').click();
 await ask('How much will I have left on January 5?','+$3,045','January 5, 2027');await ask('What do I have to pay by January 5th?','3 payments','−$1,085');await ask('What bills do I have in January?','−$2,335');await ask('What if I spend $2,400 today?','below zero on December 31');await ask('How much can I spend?','spend up to');await ask('Épicerie per year','$8,320');await ask('when will my balance be lowest','lowest');await ask('next income','Pension');await ask('income per month','+$2,700');await ask('balance in 2 weeks','January 12');await ask('What is the weather?','did not understand');
 A(!/[éèàç]/.test((await p.locator('#dlg').innerText()).replace(/Épicerie|Électricité/g,'')));await p.locator('.idea').nth(3).click();await p.screenshot({path:'/tmp/a3.png'});
