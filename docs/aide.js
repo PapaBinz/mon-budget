@@ -3,7 +3,7 @@ window.Aide=function(X){
 'use strict';
 const {L,dn,D,dim,un,fmt,today,money,cents,esc,events,project,state,YEAR,next}=X;
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\u00a0\u202f]+/g,' ').replace(/œ/g,'oe')
-  .replace(/([a-z])[-–]|[-–](?=[a-z])/g,'$1 ').replace(/[^a-z0-9$.,\/ -]/g,' ').replace(/[.,](?!\d)/g,' ').replace(/ +/g,' ').trim();
+  .replace(/([a-z])[-–]|[-–](?=[a-z])/g,'$1 ').replace(/[^a-z0-9$.,\/ -]/g,' ').replace(/[.,](?!\d)/g,' ').replace(/ +/g,' ').replace(/\b(premier|first)\b/g,'1').trim();
 const MON={jan:0,janv:0,janvier:0,january:0,fev:1,fevr:1,fevrier:1,feb:1,february:1,mars:2,mar:2,march:2,avr:3,avril:3,apr:3,april:3,mai:4,may:4,juin:5,jun:5,june:5,juil:6,juillet:6,jul:6,july:6,aout:7,aug:7,august:7,sept:8,sep:8,septembre:8,september:8,oct:9,octobre:9,october:9,nov:10,novembre:10,november:10,dec:11,decembre:11,december:11};
 const M='('+Object.keys(MON).sort((a,b)=>b.length-a.length).join('|')+')\\b';
 const WD={dimanche:0,sunday:0,lundi:1,monday:1,mardi:2,tuesday:2,mercredi:3,wednesday:3,jeudi:4,thursday:4,vendredi:5,friday:5,samedi:6,saturday:6};

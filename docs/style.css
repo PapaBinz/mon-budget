@@ -82,3 +82,10 @@ dialog h3{font-size:15px;margin:16px 0 6px;font-weight:650}
 @media (prefers-reduced-motion:reduce){.hand{animation:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #as{margin:10px 2px 6px;font-weight:600;overflow-wrap:anywhere}
+#mic{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin-top:8px}
+#mic svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#mic.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+#mic.on svg{animation:ecoute 1.2s ease-in-out infinite}
+#ms:not(:empty){margin:8px 2px}
+@keyframes ecoute{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#mic.on svg{animation:none}}

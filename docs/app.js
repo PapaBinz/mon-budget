@@ -133,9 +133,43 @@ const langs=()=>'<div class="two" role="group" aria-label="Langue / Language"><b
 const FACE='<img src="./papabinz.jpg" alt="" width="70" height="70"><svg viewBox="0 0 36 36" aria-hidden="true"><g class="hand" fill="#fdba74" stroke="#9a3412"><rect x="13" y="22" width="7" height="7" rx="3" fill="#1e293b" stroke="#fff" stroke-width="1.2"/><ellipse cx="16.5" cy="19.5" rx="6.5" ry="6.2"/><rect x="10.2" y="10.5" width="3" height="8.5" rx="1.5" transform="rotate(-14 10.2 10.5)"/><rect x="13.8" y="8.2" width="3" height="9.8" rx="1.5" transform="rotate(-4 13.8 8.2)"/><rect x="17.5" y="8.6" width="3" height="9.5" rx="1.5" transform="rotate(6 17.5 8.6)"/><rect x="20.8" y="10.8" width="2.8" height="8" rx="1.4" transform="rotate(16 20.8 10.8)"/><rect x="7.8" y="17" width="3.2" height="6.8" rx="1.6" transform="rotate(-48 7.8 17)"/></g></svg>';
 const aide=Aide({L,dn,D,dim,un,fmt,today,money,cents,esc,events,project,next,fq,YEAR,state:()=>S});
 function aideForm(){
-  open('<div class="head"><h2 id="dt" tabindex="-1" autofocus>'+L('Posez-moi une question','Ask me a question')+'</h2><button data-do="close">'+L('Fermer','Close')+'</button></div><form class="askf"><input id="aq" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="'+L('Votre question','Your question')+'" placeholder="'+L('Votre question','Your question')+'"><button class="main">'+L('Demander','Ask')+'</button></form><small id="as" hidden></small><div id="ar" role="status" hidden></div><h3>'+L('Exemples à toucher','Examples to tap')+'</h3><div class="acts">'+aide.ideas().map(x=>'<button class="idea" data-do="idea">'+esc(x)+'</button>').join('')+'</div><small style="margin-top:12px">'+L('Calculé sur cet appareil avec les montants entrés. Rien n’est envoyé.','Calculated on this device from the amounts entered. Nothing is sent.')+'</small>');
-  dlg.querySelector('form').onsubmit=ev=>{ev.preventDefault();$('#aq').blur();reply();};
+  open('<div class="head"><h2 id="dt" tabindex="-1" autofocus>'+L('Posez-moi une question','Ask me a question')+'</h2><button data-do="close">'+L('Fermer','Close')+'</button></div><button class="wide" id="mic" data-do="mic"></button><div id="ms" class="mu" role="status"></div><form class="askf"><input id="aq" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="'+L('Votre question','Your question')+'" placeholder="'+L('Ou écrivez ici','Or type here')+'"><button class="main">'+L('Demander','Ask')+'</button></form><small id="as" hidden></small><div id="ar" role="status" hidden></div><h3>'+L('Exemples à toucher','Examples to tap')+'</h3><div class="acts">'+aide.ideas().map(x=>'<button class="idea" data-do="idea">'+esc(x)+'</button>').join('')+'</div><small style="margin-top:12px">'+L('La réponse est calculée sur cet appareil et vos montants ne sont pas envoyés. Si vous parlez, Apple ou Google peut traiter votre voix pour la changer en texte.','The answer is calculated on this device and your amounts are not sent. If you speak, Apple or Google may process your voice to turn it into text.')+'</small>');
+  dlg.querySelector('form').onsubmit=ev=>{ev.preventDefault();hush();$('#aq').blur();reply();};
+  $('#aq').onfocus=()=>hush();mic(false);
 }
+/* ---------- parler : le micro écoute dès qu'on touche le visage ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,MK='mon-budget-micro';
+const micOff=v=>{try{if(v===undefined)return localStorage.getItem(MK)==='non';v?localStorage.setItem(MK,'non'):localStorage.removeItem(MK);}catch(e){}return false;};
+let rec=null,recT=0;
+function mic(on,msg){
+  const b=$('#mic');if(!b)return;b.classList.toggle('on',on);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>'+(on?L('Je vous écoute. Touchez pour arrêter','Listening. Tap to stop'):L('Parler','Speak'))+'</span>';
+  $('#ms').textContent=msg||'';
+}
+function hush(msg){const r=rec;rec=null;clearTimeout(recT);if(r)try{r.abort();}catch(e){}mic(false,msg);}
+function listen(){
+  hush();
+  const typed=L('Le micro n’est pas disponible ici. Écrivez, ou touchez le micro de votre clavier.','The microphone is not available here. Type, or tap the microphone on your keyboard.');
+  if(!SR){$('#aq').focus();mic(false,typed);return;}
+  const r=rec=new SR();let said='',live=false;
+  const mine=()=>rec===r,none=()=>hush(L('Je n’ai rien entendu. Touchez Parler pour réessayer, ou écrivez.','I did not hear anything. Tap Speak to try again, or type.'));
+  const done=()=>{if(!mine())return;if(!said)return none();hush();$('#aq').value=said;reply();};
+  const wait=(ms,fn)=>{clearTimeout(recT);recT=setTimeout(()=>{if(mine())fn();},ms);};
+  r.lang=S.lang==='en'?'en-CA':'fr-CA';r.interimResults=true;r.continuous=false;
+  r.onstart=()=>{if(mine()&&!live){live=true;micOff(false);wait(9000,none);}};
+  r.onresult=e=>{
+    if(!mine())return;said=Array.from(e.results,x=>x[0].transcript).join(' ').replace(/\s+/g,' ').trim();$('#aq').value=said;
+    // Certains iPhone n'annoncent pas la fin de la phrase : un silence suffit
+    if(said&&e.results[e.results.length-1].isFinal)done();else wait(1800,done);
+  };
+  r.onerror=e=>{if(!mine()||e.error==='aborted')return;if(e.error==='no-speech')return none();if(e.error!=='network')micOff(true);hush(typed);};
+  r.onend=()=>{if(mine())done();};
+  $('#aq').value='';$('#ar').hidden=$('#as').hidden=true;mic(true);
+  wait(20000,()=>hush(typed)); // aucune réponse du téléphone, même après la demande de permission
+  try{r.start();}catch(e){hush(typed);}
+}
+dlg.addEventListener('close',()=>{if(rec)hush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec)hush();});
 function reply(){const r=$('#ar');r.innerHTML=aide.answer($('#aq').value);r.hidden=false;const q=$('#as');q.textContent=$('#aq').value.trim();q.hidden=!q.textContent;dlg.scrollTop=0;}
 function home(){
   const n=today(),ev=events(n+400),late=ev.filter(e=>e.due<n),up=ev.filter(e=>e.due>=n),nx=up[0];
@@ -287,8 +321,9 @@ document.addEventListener('click',ev=>{
   switch(b.dataset.do){
     case'close':close();break;
     case'bal':balForm();break;
-    case'aide':aideForm();break;
-    case'idea':$('#aq').value=b.textContent;reply();break;
+    case'aide':aideForm();if(micOff()){$('#aq').focus();}else listen();break;
+    case'mic':rec?hush():listen();break;
+    case'idea':hush();$('#aq').value=b.textContent;reply();break;
     case'add':itemForm(null);break;
     case'edit':itemForm(t);break;
     case'occ':occForm(find());break;
