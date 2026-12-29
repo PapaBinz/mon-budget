@@ -21,14 +21,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tile{background:var(--cd);border:0;border-radius:16px;padding:12px 14px;text-align:left;font-weight:400;font-size:16px;min-height:104px;display:flex;flex-direction:column;justify-content:flex-start}
 .tile b{font-size:24px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .neg{color:var(--rd)}.in{color:var(--gr)}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 10px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:24px 0 12px}
+.gl h2{margin:0}
+.line{margin-top:16px}
 .seg button{padding:0 2px}
-.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.line select{min-height:44px;background:transparent;border:1px solid var(--ln);border-radius:10px;padding:0 8px;max-width:130px}
+.line,.gl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gl select{min-height:44px;background:transparent;border:1px solid var(--ln);border-radius:10px;padding:0 8px;max-width:130px}
 .chart{position:relative;height:230px;margin:10px 0 4px}
 .row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--ln);padding:6px 0;min-height:60px}
 .row .open{flex:1;min-width:0;border:0;padding:4px 0;text-align:left;display:flex;align-items:center;gap:10px;font-weight:400;font-size:16px}
 .row .open>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.duo{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0}
+.after{font-size:14px;font-weight:500;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .amt{font-weight:650;white-space:nowrap}
 .row>button:not(.open){flex-shrink:0;padding:0 10px;min-width:66px}
 .note{background:var(--cd);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
