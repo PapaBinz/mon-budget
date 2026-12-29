@@ -282,7 +282,7 @@ const wipe=()=>{const o=blank();o.bg=S.bg;o.line=S.line;o.lang=S.lang;S=o;page='
 /* ---------- actions ---------- */
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.p){page=b.dataset.p;more=6;histMax=60;draw();scrollTo(0,0);return;}
+  if(b.dataset.p){page=b.dataset.p;more=6;histMax=60;draw();$('#scroll').scrollTop=0;return;}
   const t=S.items.find(x=>x.id===b.dataset.id),find=()=>occ(t,+b.dataset.o,doneSet()).find(e=>e.orig===+b.dataset.o);
   switch(b.dataset.do){
     case'close':close();break;
@@ -317,6 +317,9 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='cb'){S.bg=ev.target.value;paint();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&drawn!==today()&&!dlg.open)draw();});
+// iPhone : après le clavier, remettre la page à sa place
+const settle=()=>setTimeout(()=>{if(!/^(INPUT|SELECT)$/.test((document.activeElement||{}).tagName))scrollTo(0,0);},60);
+dlg.addEventListener('close',settle);document.addEventListener('focusout',settle);
 setInterval(()=>{if(drawn!==today()&&!dlg.open)draw();},60000);
 draw();
 })();
