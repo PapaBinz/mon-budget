@@ -8,6 +8,7 @@ Application gratuite pour suivre un compte bancaire : solde, paiements à venir,
 
 - Fréquences : chaque jour, chaque semaine, aux 2 semaines, chaque mois, chaque année ou une seule fois.
 - Vos chiffres restent sur votre appareil. L'application ne les envoie nulle part.
+- Touchez le visage PapaBinZ pour poser une question sur votre budget. La réponse est calculée sur l'appareil, sans IA en ligne.
 - Sur iPhone : ouvrez l'adresse dans Safari, puis Partager, puis « Sur l'écran d'accueil ». Entrez vos chiffres à partir de l'icône.
 - Faites une copie de sauvegarde de temps en temps dans Réglages.
 
@@ -19,6 +20,7 @@ Free app to follow one bank account: balance, upcoming payments, history and a p
 
 - Repeats: every day, every week, every 2 weeks, every month, every year or one time only.
 - Your numbers stay on your device. The app does not send them anywhere.
+- Tap the PapaBinZ face to ask a question about your budget. The answer is calculated on the device, with no online AI.
 - On iPhone: open the address in Safari, then Share, then "Add to Home Screen". Enter your numbers from the icon.
 - Make a backup copy from time to time in Settings.
 

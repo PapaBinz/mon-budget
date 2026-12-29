@@ -32,6 +32,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* ---------- données ---------- */
 const FREQ={j:['Chaque jour','Every day'],s:['Chaque semaine','Every week'],q:['Aux 2 semaines','Every 2 weeks'],m:['Chaque mois','Every month'],a:['Chaque année','Every year'],u:['Une seule fois','One time only']},fq=k=>L(FREQ[k][0],FREQ[k][1]);
+const YEAR={j:365,s:52,q:26,m:12,a:1,u:0}; // fois par année
 const blank=()=>({v:1,bal:null,items:[],hist:[],bg:'#d9f0dc',line:null,backup:null,ex:false,lang:autoLang()});
 // Vérifie et nettoie des données lues (mémoire ou copie de sauvegarde)
 function clean(o){
@@ -121,6 +122,14 @@ const big=v=>'<b class="'+(v>0?'in':v<0?'neg':'')+'">'+(v>0?'+':v<0?'−':'')+mo
 const sgn=(v,c,lab)=>'<span class="'+c+(v>0?' in':v<0?' neg':'')+'">'+(lab?'<span class="sr">'+lab+'</span>':'')+(v>0?'+':v<0?'−':'')+money(Math.abs(v))+'</span>';
 const evRow=(e,late)=>'<div class="row"><button data-do="pay" data-id="'+esc(e.t.id)+'" data-o="'+e.orig+'" aria-label="'+(e.t.s>0?L('Reçu','Received'):L('Payé','Paid'))+' : '+esc(e.t.n)+', '+short(e.due)+'">'+(e.t.s>0?L('Reçu','Received'):L('Payé','Paid'))+'</button><button class="open" data-do="occ" data-id="'+esc(e.t.id)+'" data-o="'+e.orig+'"><span>'+esc(e.t.n)+'<small>'+short(e.due)+(late?L(' · à confirmer',' · to confirm'):'')+'</small></span><span class="duo">'+sgn(e.t.s*e.a,'amt')+(late?'':sgn(e.after,'after',L('Solde ensuite : ','Balance after: ')))+'</span></button></div>';
 const langs=()=>'<div class="two" role="group" aria-label="Langue / Language"><button data-do="lang" data-l="fr" lang="fr" aria-pressed="'+(S.lang==='fr')+'">Français</button><button data-do="lang" data-l="en" lang="en" aria-pressed="'+(S.lang==='en')+'">English</button></div>';
+// Le visage PapaBinZ et sa main qui salue, comme dans TSX Legacy
+const FACE='<img src="./papabinz.jpg" alt="" width="70" height="70"><svg viewBox="0 0 36 36" aria-hidden="true"><g class="hand" fill="#fdba74" stroke="#9a3412"><rect x="13" y="22" width="7" height="7" rx="3" fill="#1e293b" stroke="#fff" stroke-width="1.2"/><ellipse cx="16.5" cy="19.5" rx="6.5" ry="6.2"/><rect x="10.2" y="10.5" width="3" height="8.5" rx="1.5" transform="rotate(-14 10.2 10.5)"/><rect x="13.8" y="8.2" width="3" height="9.8" rx="1.5" transform="rotate(-4 13.8 8.2)"/><rect x="17.5" y="8.6" width="3" height="9.5" rx="1.5" transform="rotate(6 17.5 8.6)"/><rect x="20.8" y="10.8" width="2.8" height="8" rx="1.4" transform="rotate(16 20.8 10.8)"/><rect x="7.8" y="17" width="3.2" height="6.8" rx="1.6" transform="rotate(-48 7.8 17)"/></g></svg>';
+const aide=Aide({L,dn,D,dim,un,fmt,today,money,cents,esc,events,project,next,fq,YEAR,state:()=>S});
+function aideForm(){
+  open('<div class="head"><h2 id="dt" tabindex="-1" autofocus>'+L('Posez-moi une question','Ask me a question')+'</h2><button data-do="close">'+L('Fermer','Close')+'</button></div><form class="askf"><input id="aq" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="'+L('Votre question','Your question')+'" placeholder="'+L('Votre question','Your question')+'"><button class="main">'+L('Demander','Ask')+'</button></form><small id="as" hidden></small><div id="ar" role="status" hidden></div><h3>'+L('Exemples à toucher','Examples to tap')+'</h3><div class="acts">'+aide.ideas().map(x=>'<button class="idea" data-do="idea">'+esc(x)+'</button>').join('')+'</div><small style="margin-top:12px">'+L('Calculé sur cet appareil avec les montants entrés. Rien n’est envoyé.','Calculated on this device from the amounts entered. Nothing is sent.')+'</small>');
+  dlg.querySelector('form').onsubmit=ev=>{ev.preventDefault();$('#aq').blur();reply();};
+}
+function reply(){const r=$('#ar');r.innerHTML=aide.answer($('#aq').value);r.hidden=false;const q=$('#as');q.textContent=$('#aq').value.trim();q.hidden=!q.textContent;dlg.scrollTop=0;}
 function home(){
   const n=today(),ev=events(n+400),late=ev.filter(e=>e.due<n),up=ev.filter(e=>e.due>=n),nx=up[0];
   let b=S.bal||0;ev.forEach(e=>{b+=e.t.s*e.a;e.after=b;});
@@ -130,8 +139,7 @@ function home(){
   if(S.ex)h+='<div class="note"><p>'+L('Ce sont des chiffres fictifs, pour essayer.','These are made-up numbers, just to try it out.')+'</p><button class="wide" data-do="endDemo">'+L('Effacer l’exemple et commencer','Clear the example and start')+'</button></div>';
   h+='<div class="two" style="margin-top:12px"><button class="tile" data-do="bal"><small>'+L('Solde du compte','Account balance')+'</small>'+big(S.bal||0)+'<small>'+(S.bal===null?L('Touchez pour l’entrer','Tap to enter it'):L('Touchez pour corriger','Tap to correct'))+'</small></button><div class="tile"><small>'+(nx&&nx.t.s>0?L('Prochain revenu','Next income'):L('Prochain paiement','Next payment'))+'</small>'+(nx?big(nx.t.s*nx.a)+'<small>'+esc(nx.t.n)+', '+short(nx.due)+'</small>':'<b>'+L('Aucun','None')+'</b>')+'</div></div>';
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
-  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(last.x)+'</small><b class="'+(last.b<0?'neg':'')+'" style="font-size:20px">'+money(last.b)+'</b></div></div>';
-  h+='<small'+(P.neg!==null?' class="neg"':'')+'>'+(P.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(P.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(P.low)+', '+dot(short(P.lowD))+'</small>';
+  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(last.x)+'</small><b class="'+(last.b<0?'neg':'')+'" style="font-size:20px">'+money(last.b)+'</b><small'+(P.neg!==null?' class="neg"':'')+'>'+(P.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(P.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(P.low)+', '+dot(short(P.lowD))+'</small></div><button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button></div>';
   h+='<h2>'+L('À venir','Coming up')+'</h2>'+(up.length?'<small style="margin-bottom:6px">'+L('Sous chaque montant : votre solde ensuite.','Under each amount: your balance after it.')+'</small>'+up.slice(0,more).map(e=>evRow(e)).join('')+(up.length>more?'<button class="wide" data-do="more">'+L('Voir la suite','Show more')+'</button>':'')+(more>6&&up.length>6?'<button class="wide" data-do="less">'+L('Voir moins','Show less')+'</button>':''):'<p class="mu">'+L('Rien de prévu pour l’instant.','Nothing planned yet.')+'</p><button class="main wide" data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button>');
   h+='<div class="seg">'+[['j',L('Jour','Day')],['s',L('Semaine','Week')],['m',L('Mois','Month')],['a',L('Année','Year')]].map(v=>'<button data-do="view" data-v="'+v[0]+'" aria-pressed="'+(v[0]===view)+'">'+v[1]+'</button>').join('')+'</div>';
   h+='<div class="gl"><div><h2>'+L('Graphique','Chart')+'</h2><small>'+short(last.x)+L(' : ',': ')+money(last.b)+'</small></div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
@@ -151,8 +159,8 @@ function plot(P){
     scales:{x:{ticks:{color:p.mu,font:f,maxTicksLimit:5,maxRotation:0},grid:{display:false},border:{color:p.ln}},y:{ticks:{color:p.mu,font:f,maxTicksLimit:5,callback:v=>cur(v)},grid:{color:x=>x.tick.value===0?p.tx:p.ln},border:{display:false}}}}});
 }
 function payPage(){
-  const per={j:365/12,s:52/12,q:26/12,m:1,a:1/12,u:0},all=S.items.map(t=>({t,e:next(t)})),on=all.filter(x=>x.e),off=all.filter(x=>!x.e);
-  const tot=s=>Math.round(on.filter(x=>x.t.s===s).reduce((v,x)=>v+x.e.g.a*per[x.e.g.f],0)/100)*100;
+  const all=S.items.map(t=>({t,e:next(t)})),on=all.filter(x=>x.e),off=all.filter(x=>!x.e);
+  const tot=s=>Math.round(on.filter(x=>x.t.s===s).reduce((v,x)=>v+x.e.g.a*YEAR[x.e.g.f],0)/1200)*100;
   const row=x=>{const g=x.e?x.e.g:x.t.seg[x.t.seg.length-1],nxt=x.e&&x.t.seg[x.t.seg.indexOf(g)+1];return'<div class="row"><button class="open" data-do="edit" data-id="'+esc(x.t.id)+'"><span>'+esc(x.t.n)+'<small>'+fq(g.f)+' · '+(x.e?short(x.e.due):L('terminé','ended'))+(nxt?'<br>'+L('puis ','then ')+money(nxt.a)+L(' dès le ',' from ')+short(Math.max(nxt.from,nxt.d)):'')+(x.e&&x.t.end!==null?'<br>'+L('jusqu’au ','until ')+short(x.t.end):'')+'</small></span>'+amt(x.t.s,g.a)+'</button><button data-do="edit" data-id="'+esc(x.t.id)+'" aria-label="'+L('Modifier ','Edit ')+esc(x.t.n)+'">'+L('Modifier','Edit')+'</button></div>';};
   const grp=(ti,l)=>l.length?'<h2>'+ti+'</h2>'+l.sort((a,b)=>(a.e?a.e.due:0)-(b.e?b.e.due:0)).map(row).join(''):'';
   return'<div class="head"><h1>'+L('Mes paiements','My payments')+'</h1><button class="main" data-do="add">'+L('Ajouter','Add')+'</button></div>'+
@@ -271,6 +279,8 @@ document.addEventListener('click',ev=>{
   switch(b.dataset.do){
     case'close':close();break;
     case'bal':balForm();break;
+    case'aide':aideForm();break;
+    case'idea':$('#aq').value=b.textContent;reply();break;
     case'add':itemForm(null);break;
     case'edit':itemForm(t);break;
     case'occ':occForm(find());break;

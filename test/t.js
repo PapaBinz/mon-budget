@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),A=require('assert');
-const root=path.join(__dirname,'../docs'),ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const root=path.join(__dirname,'../docs'),ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=path.join(root,q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':ty[path.extname(f)]||'text/plain'});r.end(b);});}).listen(8123);
 (async()=>{
 const br=await chromium.launch();
@@ -21,7 +21,7 @@ await nav('home');await wide('home');
 const ds=(a,b)=>Math.round((Date.UTC(...b)-Date.UTC(...a))/864e5);
 let exp=125050+12*200000-78000*12-10000*3-5000-185000-225*(ds([2026,11,29],[2027,10,30])+1);
 // 12e point = 30 nov. 2027 si le 31 déc. 2026 est le 1er
-const lab=await T('.line small').innerText();A(/30 nov\. 2027/.test(lab)||/31 déc\. 2027/.test(lab),lab);
+const lab=await T('.line small').first().innerText();A(/30 nov\. 2027/.test(lab)||/31 déc\. 2027/.test(lab),lab);
 const dec=/déc/.test(lab),E=[2027,dec?11:10,dec?31:30];
 exp=125050+(dec?12:11)*200000-(dec?12:11)*78000-30000-5000-185000-225*(ds([2026,11,29],E)+1)-17000*(Math.floor(ds([2027,0,8],E)/14)+1)-16000*(Math.floor(ds([2026,11,31],E)/7)+1);
 const num=s=>Math.round(parseFloat(s.replace('−','-').replace(/[^\d,-]/g,'').replace(',','.'))*100);
