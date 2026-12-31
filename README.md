@@ -1,8 +1,8 @@
-# Mon budget / My budget
+# Budget PapaBinZ
 
 <p align="center">
-  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-fr.png" width="48%" alt="Accueil de Mon budget sur fond noir, chiffres fictifs"></a>
-  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-en.png" width="48%" alt="My budget home screen on a black background, made-up numbers"></a>
+  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-fr.png" width="48%" alt="Accueil de Budget PapaBinZ sur fond noir, chiffres fictifs"></a>
+  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-en.png" width="48%" alt="Budget PapaBinZ home screen on a black background, made-up numbers"></a>
 </p>
 
 <h3 align="center"><a href="https://papabinz.github.io/mon-budget/">Ouvrir l'application / Open the app</a></h3>

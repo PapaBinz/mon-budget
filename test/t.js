@@ -67,7 +67,7 @@ await btn('Tout effacer').click();await p.locator('#yes').click();A.equal((await
 await nav('set');fs.writeFileSync('/tmp/bad.json','{"x":1}');await T('#file').setInputFiles('/tmp/bad.json');await p.waitForTimeout(100);A.equal((await st()).items.length,0);
 await T('#file').setInputFiles('/tmp/c.json');await p.locator('#yes').click();A.deepEqual(await st(),full);
 // hors connexion
-await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(300);await cx.setOffline(true);srv.closeAllConnections();srv.close();await p.reload();A(await T('h1').innerText()==='Mon budget');await cx.setOffline(false);
+await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(300);await cx.setOffline(true);srv.closeAllConnections();srv.close();await p.reload();A(await T('h1').innerText()==='Budget\nPapaBinZ');await cx.setOffline(false);
 // exemple, tous les thèmes, petit écran
 await p.setViewportSize({width:375,height:812});await nav('set');await btn('Tout effacer').click();await p.locator('#yes').click();await btn('Essayer avec un exemple').click();await wide('375');await p.waitForTimeout(100);await p.screenshot({path:'/tmp/7.png',fullPage:true});
 await nav('set');await btn('Sombre').click();await nav('home');await p.waitForTimeout(100);await shot('8');

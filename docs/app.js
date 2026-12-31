@@ -197,7 +197,7 @@ function home(){
   let b=S.bal||0;ev.forEach(e=>{b+=e.t.s*e.a;e.after=b;});
   const Q=flow(monthOn());
   const none=S.bal===null&&!S.items.length;
-  let h='<div class="head"><div><h1>'+L('Mon budget','My budget')+'</h1><div class="date">'+fmt(n,{weekday:'short',day:'numeric',month:'long',year:'numeric'})+'</div></div>'+(none?'':'<button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button>')+'</div>'+banner();
+  let h='<div class="head"><div><h1>Budget <span class="pb">PapaBinZ</span></h1><div class="date">'+fmt(n,{weekday:'short',day:'numeric',month:'long',year:'numeric'})+'</div></div>'+(none?'':'<button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button>')+'</div>'+banner();
   if(none)return h+'<div style="margin-top:12px">'+langs()+'</div><div class="note"><h2 style="margin-top:0">'+L('Pour commencer','Getting started')+'</h2><p>'+L('Entrez le solde de votre compte, puis ajoutez vos paiements et vos revenus. Vous pourrez tout corriger ensuite.','Enter your account balance, then add your payments and income. You can correct everything later.')+'</p><div class="acts"><button class="main" data-do="bal">'+L('Entrer mon solde','Enter my balance')+'</button><button data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button><button data-do="demo">'+L('Essayer avec un exemple','Try an example')+'</button></div></div>';
   h+='<div class="two" style="margin-top:12px"><button class="tile" data-do="bal"><small>'+L('Solde du compte','Account balance')+'</small>'+big(S.bal||0)+'<small>'+(S.bal===null?L('Touchez pour l’entrer','Tap to enter it'):L('Touchez pour corriger','Tap to correct'))+'</small></button><div class="tile"><small>'+(nx&&nx.t.s>0?L('Prochain revenu','Next income'):L('Prochain paiement','Next payment'))+'</small>'+(nx?big(nx.t.s*nx.a)+'<small>'+esc(nx.t.n)+', '+short(nx.due)+'</small>':'<b>'+L('Aucun','None')+'</b>')+'</div></div>';
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
@@ -243,7 +243,7 @@ function setPage(){
   '<h2>'+L('Tout effacer','Erase everything')+'</h2><p class="mu">'+L('Efface le solde, les paiements et l’historique de cet appareil.','Erases the balance, payments and history from this device.')+'</p><button class="wide danger" data-do="wipe">'+L('Tout effacer','Erase everything')+'</button>';
 }
 function draw(){
-  document.documentElement.lang=LC();document.title=L('Mon budget','My budget');
+  document.documentElement.lang=LC();document.title='Budget PapaBinZ';
   $('meta[name=apple-mobile-web-app-title]').content=document.title;$('link[rel=manifest]').href=L('./manifest.webmanifest','./manifest-en.webmanifest');
   const nav={home:L('Accueil','Home'),pay:L('Paiements','Payments'),hist:L('Historique','History'),set:L('Réglages','Settings')};
   document.querySelectorAll('#nav button').forEach(b=>b.lastChild.textContent=nav[b.dataset.p]);
@@ -309,19 +309,19 @@ function occForm(e){
 }
 /* ---------- copie de sauvegarde ---------- */
 async function backup(){
-  const b=JSON.stringify(Object.assign({},S,{app:'mon-budget',backup:today()})),name='mon-budget-'+iso(today());
+  const b=JSON.stringify(Object.assign({},S,{app:'mon-budget',backup:today()})),name='budget-papabinz-'+iso(today());
   const ok=()=>{S.backup=today();save();toast(L('Copie prête','Copy ready'));};
   for(const x of[['.json','application/json'],['.txt','text/plain']]){
     const f=new File([b],name+x[0],{type:x[1]});
     if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){
-      try{await navigator.share({files:[f],title:'Mon budget'});return ok();}catch(e){if(e.name==='AbortError')return;break;}
+      try{await navigator.share({files:[f],title:'Budget PapaBinZ'});return ok();}catch(e){if(e.name==='AbortError')return;break;}
     }
   }
   const u=URL.createObjectURL(new Blob([b],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);ok();
 }
 async function restore(f){
   let o=null;try{o=clean(JSON.parse(await f.text()));}catch(e){}
-  if(!o)return toast(L('Ce fichier n’est pas une copie de Mon budget.','This file is not a My budget copy.'));
+  if(!o)return toast(L('Ce fichier n’est pas une copie de Budget PapaBinZ.','This file is not a Budget PapaBinZ copy.'));
   ask(L('Reprendre cette copie ?','Restore this copy?'),L('Elle contient ','It contains ')+o.items.length+L(' paiements ou revenus et ',' payments or income items and ')+o.hist.length+L(' lignes d’historique. Elle remplacera ce qui est sur cet appareil.',' history lines. It will replace what is on this device.'),L('Remplacer','Replace'),()=>{o.lang=S.lang;S=o;page='home';save();toast(L('Copie reprise','Copy restored'));});
 }
 const DEMO=[['Pension','Pension'],['Rente','Annuity'],['Logement','Housing'],['Électricité','Electricity'],['Internet et cellulaire','Internet and cell'],['Auto','Car'],['Assurances','Insurance'],['Essence','Gas'],['Épicerie','Groceries'],['Taxes municipales','Property taxes']];

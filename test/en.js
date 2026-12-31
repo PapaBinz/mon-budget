@@ -14,6 +14,6 @@ await p.locator('[data-do=occ]').first().click();await chk('occ');await b('Back'
 await nav('pay');await chk('pay');await p.locator('.row [data-do=edit]').first().click();await chk('form');await b('Back').click();
 await nav('hist');await chk('hist');await nav('set');await chk('set');await p.waitForTimeout(2800);await p.screenshot({path:'/tmp/e2.png',fullPage:true});
 await nav('home');await p.waitForTimeout(150);await p.screenshot({path:'/tmp/e3.png'});
-await nav('set');await b('Français').click();await p.reload();A(/Mon budget/.test(await p.locator('h1').innerText()));A(/Accueil/.test(await p.locator('nav').innerText()));A.equal(await p.title(),'Mon budget');A(/2.?\d{3}\u00a0\$/.test(await p.locator('main').innerText()));
-await p.waitForTimeout(400);await p.screenshot({path:'/tmp/e4.png'});await cx.setOffline(true);await p.reload();A.equal(await p.locator('h1').innerText(),'Mon budget');
+await nav('set');await b('Français').click();await p.reload();A(/Budget\s+PapaBinZ/.test(await p.locator('h1').innerText()));A(/Accueil/.test(await p.locator('nav').innerText()));A.equal(await p.title(),'Budget PapaBinZ');A(/2.?\d{3}\u00a0\$/.test(await p.locator('main').innerText()));
+await p.waitForTimeout(400);await p.screenshot({path:'/tmp/e4.png'});await cx.setOffline(true);await p.reload();A.equal(await p.locator('h1').innerText(),'Budget\nPapaBinZ');
 console.log('anglais ok',errs);await br.close();sv&&sv.kill();process.exit(errs.length?1:0);})().catch(e=>{console.error(e);sv&&sv.kill();process.exit(1);});
