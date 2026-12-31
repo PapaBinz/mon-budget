@@ -18,6 +18,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .wide{width:100%}
 .danger{color:var(--rd)}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.date{font-size:18px;font-weight:500;color:var(--mu)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two>*{min-width:0}
 .tile{background:var(--cd);border:0;border-radius:16px;padding:12px 14px;text-align:left;font-weight:400;font-size:16px;min-height:104px;display:flex;flex-direction:column;justify-content:flex-start}
