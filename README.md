@@ -1,6 +1,13 @@
 # Mon budget / My budget
 
-**https://papabinz.github.io/mon-budget/**
+<p align="center">
+  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-fr.png" width="48%" alt="Accueil de Mon budget sur fond noir, chiffres fictifs"></a>
+  <a href="https://papabinz.github.io/mon-budget/"><img src="images/accueil-en.png" width="48%" alt="My budget home screen on a black background, made-up numbers"></a>
+</p>
+
+<h3 align="center"><a href="https://papabinz.github.io/mon-budget/">Ouvrir l'application / Open the app</a></h3>
+
+<p align="center">Chiffres fictifs. La couleur du fond se change dans Réglages.<br>Made-up numbers. The background colour can be changed in Settings.</p>
 
 ## Français
 
