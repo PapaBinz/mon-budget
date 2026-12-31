@@ -8,7 +8,7 @@ await p.addInitScript(none=>{if(none){Object.defineProperty(window,'SpeechRecogn
 window.R=[];const F=class{start(){R.push(this);this.st=1;}stop(){this.st=0;}abort(){this.st=0;this.ab=1;setTimeout(()=>{this.onerror&&this.onerror({error:'aborted'});this.onend&&this.onend();},5);}};
 window.say=(t,f)=>{const r=R[R.length-1],x=[{transcript:t}];x.isFinal=f;r.onresult({results:[x]});};window.last=()=>R[R.length-1];
 Object.defineProperty(window,'SpeechRecognition',{value:F});Object.defineProperty(window,'webkitSpeechRecognition',{value:F});},none);
-await p.clock.install({time:new Date('2026-12-29T11:00:00-05:00')});await p.goto(U);await p.getByRole('button',{name:'Essayer avec un exemple'}).click();return p;};
+await p.clock.install({time:new Date('2026-12-29T11:00:00-05:00')});await p.goto(U);await p.getByRole('button',{name:'Commencer'}).click();await p.getByRole('button',{name:'Essayer avec un exemple'}).click();return p;};
 const txt=async(p,s)=>(await p.locator(s).innerText()).replace(/[\u00a0\u202f]/g,' '),focus=p=>p.evaluate(()=>document.activeElement.id);
 let p=await start();await p.locator('.face').click();A.equal(await p.evaluate(()=>R.length+last().lang),'1fr-CA');A(/écoute/.test(await txt(p,'#mic')));A(await p.locator('#aq').isVisible());A.notEqual(await focus(p),'aq');
 await p.evaluate(()=>last().onstart());await p.screenshot({path:'/tmp/v1.png'});

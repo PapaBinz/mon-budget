@@ -1,5 +1,5 @@
 @font-face{font-family:Figtree;src:url(./figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
-:root{--bg:#d9f0dc;--cd:#eef8f0;--tx:#111a1d;--mu:#2f3a3c;--ln:#b1c5b6;--ac:#0b6068;--gr:#0f5f27;--rd:#a11226}
+:root{--bg:#000;--cd:#1a1a1a;--tx:#fff;--mu:#d9d9d9;--ln:#3d3d3d;--ac:#74d3da;--gr:#83e09b;--rd:#ff9aa6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{height:100%;overflow:hidden;background:var(--bg);-webkit-text-size-adjust:100%}
 /* La barre du bas fait partie de la page : seul #scroll défile, le clavier de l'iPhone ne peut plus la déplacer */
@@ -57,6 +57,8 @@ label input:not([type=checkbox]):not([type=radio]):not([type=color]),label selec
 .sw button[aria-pressed=true]{outline:3px solid var(--ac);outline-offset:2px}
 .pick{display:flex;align-items:center;justify-content:space-between;color:var(--tx);font-size:16px;margin:6px 0}
 .pick input{width:64px;height:44px;padding:3px;background:var(--cd);border:1px solid var(--ln);border-radius:10px}
+#exbar{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;background:var(--cd);border-top:1px solid var(--ln);font-size:14px;line-height:1.25}
+#exbar span{flex:1;max-width:340px}
 nav{flex-shrink:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--ln);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:2}
 nav button{flex:1;max-width:140px;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;padding:5px 0;color:var(--mu)}
 nav button[aria-current=page]{color:var(--ac);font-weight:750}

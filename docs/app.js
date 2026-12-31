@@ -33,7 +33,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* ---------- données ---------- */
 const FREQ={j:['Chaque jour','Every day'],s:['Chaque semaine','Every week'],q:['Aux 2 semaines','Every 2 weeks'],m:['Chaque mois','Every month'],a:['Chaque année','Every year'],u:['Une seule fois','One time only']},fq=k=>L(FREQ[k][0],FREQ[k][1]);
 const YEAR={j:365,s:52,q:26,m:12,a:1,u:0}; // fois par année
-const blank=()=>({v:1,bal:null,items:[],hist:[],bg:'#d9f0dc',line:null,backup:null,ex:false,lang:autoLang()});
+const blank=()=>({v:1,bal:null,items:[],hist:[],bg:'#000000',line:null,backup:null,ex:false,lang:autoLang()});
 // Vérifie et nettoie des données lues (mémoire ou copie de sauvegarde)
 function clean(o){
   if(!o||typeof o!=='object'||!Array.isArray(o.items)||!Array.isArray(o.hist))return null;
@@ -51,11 +51,12 @@ function clean(o){
   }
   return r;
 }
-let S=clean(Store.load())||blank();
+// Première visite : l'application s'ouvre avec un exemple, gardé en mémoire seulement si on y touche
+let S=clean(Store.load()),virgin=!S;if(virgin)S=blank();
 let page='home',view='m',more=6,chart=null,drawn=today();
 const span={j:30,s:26,m:12,a:10};
 const RANGE={j:[14,30,90],s:[12,26,52],m:[12,24,60],a:[5,10,20,30,50]},unit=()=>({j:L('jours','days'),s:L('semaines','weeks'),m:L('mois','months'),a:L('ans','years')})[view];
-function save(){if(!Store.save(S)&&!Store.preview)toast(L('Attention : la mémoire est bloquée sur cet appareil.','Warning: storage is blocked on this device.'));draw();}
+function save(){virgin=false;if(!Store.save(S)&&!Store.preview)toast(L('Attention : la mémoire est bloquée sur cet appareil.','Warning: storage is blocked on this device.'));draw();}
 /* ---------- calendrier des paiements ---------- */
 function dates(g,a,b){
   const out=[];a=Math.max(a,g.d);if(a>b)return out;
@@ -109,7 +110,7 @@ function project(){
   return{pts:pts.map((x,i)=>({x,l:lab(x),b:i?cum[x-n]:(S.bal||0)})),low,lowD,neg,end};
 }
 /* ---------- couleurs ---------- */
-const THEMES=[['Vert pâle','#d9f0dc','Pale green'],['Bleu pâle','#d8eaf8','Pale blue'],['Lilas','#e8def5','Lilac'],['Rose pâle','#f9dfe6','Pale pink'],['Pêche','#fde3d0','Peach'],['Jaune pâle','#fbf3c9','Pale yellow'],['Menthe','#cdf0e6','Mint'],['Sable','#f3ead9','Sand'],['Blanc','#ffffff','White'],['Gris pâle','#e6e9eb','Pale grey'],['Vert forêt','#10281e','Forest green'],['Bordeaux','#30121b','Burgundy'],['Bleu nuit','#0d1b33','Night blue'],['Sombre','#121414','Dark']];
+const THEMES=[['Vert pâle','#d9f0dc','Pale green'],['Bleu pâle','#d8eaf8','Pale blue'],['Lilas','#e8def5','Lilac'],['Rose pâle','#f9dfe6','Pale pink'],['Pêche','#fde3d0','Peach'],['Jaune pâle','#fbf3c9','Pale yellow'],['Menthe','#cdf0e6','Mint'],['Sable','#f3ead9','Sand'],['Blanc','#ffffff','White'],['Gris pâle','#e6e9eb','Pale grey'],['Vert forêt','#10281e','Forest green'],['Bordeaux','#30121b','Burgundy'],['Bleu nuit','#0d1b33','Night blue'],['Sombre','#121414','Dark'],['Noir','#000000','Black']];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lum=h=>{const c=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
 const con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
@@ -198,7 +199,6 @@ function home(){
   const none=S.bal===null&&!S.items.length;
   let h='<div class="head"><div><h1>'+L('Mon budget','My budget')+'</h1><div class="date">'+fmt(n,{weekday:'short',day:'numeric',month:'long',year:'numeric'})+'</div></div>'+(none?'':'<button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button>')+'</div>'+banner();
   if(none)return h+'<div style="margin-top:12px">'+langs()+'</div><div class="note"><h2 style="margin-top:0">'+L('Pour commencer','Getting started')+'</h2><p>'+L('Entrez le solde de votre compte, puis ajoutez vos paiements et vos revenus. Vous pourrez tout corriger ensuite.','Enter your account balance, then add your payments and income. You can correct everything later.')+'</p><div class="acts"><button class="main" data-do="bal">'+L('Entrer mon solde','Enter my balance')+'</button><button data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button><button data-do="demo">'+L('Essayer avec un exemple','Try an example')+'</button></div></div>';
-  if(S.ex)h+='<div class="note"><p>'+L('Ce sont des chiffres fictifs, pour essayer.','These are made-up numbers, just to try it out.')+'</p><button class="wide" data-do="endDemo">'+L('Effacer l’exemple et commencer','Clear the example and start')+'</button></div>';
   h+='<div class="two" style="margin-top:12px"><button class="tile" data-do="bal"><small>'+L('Solde du compte','Account balance')+'</small>'+big(S.bal||0)+'<small>'+(S.bal===null?L('Touchez pour l’entrer','Tap to enter it'):L('Touchez pour corriger','Tap to correct'))+'</small></button><div class="tile"><small>'+(nx&&nx.t.s>0?L('Prochain revenu','Next income'):L('Prochain paiement','Next payment'))+'</small>'+(nx?big(nx.t.s*nx.a)+'<small>'+esc(nx.t.n)+', '+short(nx.due)+'</small>':'<b>'+L('Aucun','None')+'</b>')+'</div></div>';
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
   h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(Q.end)+'</small><b class="'+(Q.b<0?'neg':'')+'" style="font-size:20px">'+money(Q.b)+'</b>'+lows(Q)+'</div>'+mini()+'</div>';
@@ -249,6 +249,7 @@ function draw(){
   document.querySelectorAll('#nav button').forEach(b=>b.lastChild.textContent=nav[b.dataset.p]);
   drawn=today();paint();if(chart){chart.destroy();chart=null;}
   main.innerHTML={home,pay:payPage,hist:histPage,set:setPage}[page]();
+  const x=$('#exbar');x.hidden=!S.ex||page==='set';if(S.ex)x.innerHTML='<span>'+L('Exemple, chiffres fictifs','Example, made-up numbers')+'</span><button data-do="lang" data-l="'+L('en','fr')+'" lang="'+L('en','fr')+'">'+L('English','Français')+'</button><button class="main" data-do="endDemo">'+L('Commencer','Start')+'</button>';
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.p===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 /* ---------- fenêtres ---------- */
@@ -323,12 +324,16 @@ async function restore(f){
   if(!o)return toast(L('Ce fichier n’est pas une copie de Mon budget.','This file is not a My budget copy.'));
   ask(L('Reprendre cette copie ?','Restore this copy?'),L('Elle contient ','It contains ')+o.items.length+L(' paiements ou revenus et ',' payments or income items and ')+o.hist.length+L(' lignes d’historique. Elle remplacera ce qui est sur cet appareil.',' history lines. It will replace what is on this device.'),L('Remplacer','Replace'),()=>{o.lang=S.lang;S=o;page='home';save();toast(L('Copie reprise','Copy restored'));});
 }
-function demo(){
-  const n=today(),t=D(n),day=(d,a)=>{let x=dn(t.y,t.m,d);if(x<n)x=dn(t.y,t.m+1,d);return x;},mk=(nm,a,s,f,d)=>({id:uid(),n:nm,s,end:null,ex:{},seg:[{from:d,d,a:a*100,f}]});
-  const o=blank();o.bg=S.bg;o.line=S.line;o.lang=S.lang;o.ex=true;o.bal=248000;
-  o.items=[mk(L('Pension','Pension'),1650,1,'m',day(1)),mk(L('Rente','Annuity'),1050,1,'m',day(27)),mk(L('Logement','Housing'),780,-1,'m',day(1)),mk(L('Électricité','Electricity'),145,-1,'m',day(5)),mk(L('Internet et cellulaire','Internet and cell'),118,-1,'m',day(8)),mk(L('Auto','Car'),170,-1,'q',n+10),mk(L('Assurances','Insurance'),132,-1,'m',day(15)),mk(L('Essence','Gas'),180,-1,'m',day(20)),mk(L('Épicerie','Groceries'),160,-1,'s',n+2),mk(L('Taxes municipales','Property taxes'),1850,-1,'a',dn(t.y+(t.m>1?1:0),2,1))];
-  S=o;save();
+const DEMO=[['Pension','Pension'],['Rente','Annuity'],['Logement','Housing'],['Électricité','Electricity'],['Internet et cellulaire','Internet and cell'],['Auto','Car'],['Assurances','Insurance'],['Essence','Gas'],['Épicerie','Groceries'],['Taxes municipales','Property taxes']];
+function example(base){
+  const n=today(),t=D(n),day=d=>{let x=dn(t.y,t.m,d);if(x<n)x=dn(t.y,t.m+1,d);return x;};
+  const o=blank();o.bg=base.bg;o.line=base.line;o.lang=base.lang;o.ex=true;o.bal=248000;
+  o.items=[[1650,1,'m',day(1)],[1050,1,'m',day(27)],[780,-1,'m',day(1)],[145,-1,'m',day(5)],[118,-1,'m',day(8)],[170,-1,'q',n+10],[132,-1,'m',day(15)],[180,-1,'m',day(20)],[160,-1,'s',n+2],[1850,-1,'a',dn(t.y+(t.m>1?1:0),2,1)]].map((x,i)=>({id:uid(),n:DEMO[i][o.lang==='en'?1:0],s:x[1],end:null,ex:{},seg:[{from:x[3],d:x[3],a:x[0]*100,f:x[2]}]}));
+  return o;
 }
+function demo(){S=example(S);save();}
+// L'exemple suit la langue choisie
+function setLang(l){const a=l==='en'?0:1;if(S.ex)for(const x of S.items.concat(S.hist)){const d=DEMO.find(d=>d[a]===x.n);if(d)x.n=d[1-a];}S.lang=l;save();}
 const wipe=()=>{const o=blank();o.bg=S.bg;o.line=S.line;o.lang=S.lang;S=o;page='home';save();};
 /* ---------- actions ---------- */
 document.addEventListener('click',ev=>{
@@ -352,12 +357,12 @@ document.addEventListener('click',ev=>{
     case'less':more=6;draw();break;
     case'moreHist':histMax+=60;draw();break;
     case'theme':S.bg=b.dataset.c;S.line=null;save();break;
-    case'lang':S.lang=b.dataset.l;save();break;
+    case'lang':setLang(b.dataset.l);break;
     case'autoLine':S.line=null;save();break;
     case'export':backup();break;
     case'import':$('#file').click();break;
     case'demo':demo();break;
-    case'endDemo':ask(L('Effacer l’exemple ?','Clear the example?'),L('Les chiffres fictifs seront effacés et vous pourrez entrer les vôtres.','The made-up numbers will be erased and you can enter your own.'),L('Effacer l’exemple','Clear the example'),wipe);break;
+    case'endDemo':if(virgin){wipe();break;}ask(L('Effacer l’exemple ?','Clear the example?'),L('Les chiffres fictifs seront effacés et vous pourrez entrer les vôtres.','The made-up numbers will be erased and you can enter your own.'),L('Effacer l’exemple','Clear the example'),wipe);break;
     case'wipe':ask(L('Tout effacer ?','Erase everything?'),L('Le solde, les paiements et l’historique seront effacés pour de bon. Faites une copie avant si vous voulez les garder.','The balance, payments and history will be erased for good. Make a copy first if you want to keep them.'),L('Tout effacer','Erase everything'),()=>{wipe();toast(L('Tout est effacé','Everything is erased'));});break;
   }
 });
@@ -374,5 +379,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&drawn!==t
 const settle=()=>setTimeout(()=>{if(!/^(INPUT|SELECT)$/.test((document.activeElement||{}).tagName))scrollTo(0,0);},60);
 dlg.addEventListener('close',settle);document.addEventListener('focusout',settle);
 setInterval(()=>{if(drawn!==today()&&!dlg.open)draw();},60000);
+if(virgin)S=example(S);
 draw();
 })();

@@ -7,7 +7,7 @@ const b=n=>p.getByRole('button',{name:n,exact:true}),nav=n=>p.locator(`nav butto
 const fr=/[éèêàçÀÉ]|\b(Prochain|Solde|Revenus|Payé|jours|mois|dès|puis|Retour|Enregistrer)\b/;
 const chk=async w=>{const t=(await p.locator('main').innerText()).replace('Français','')+(await p.locator('nav').innerText())+(await p.locator('#dlg').innerText().catch(()=>''));A(!fr.test(t),w+' '+(t.match(fr)||[])[0]);A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w);};
 await p.goto(U);await chk('debut');await p.screenshot({path:'/tmp/e1.png'});
-await b('Enter my balance').click();await chk('solde');await p.locator('#b').fill('1,250.50');await b('Save').click();A(/\$1,250\.50/.test(await p.locator('main').innerText()));
+await b('Start').click();await chk('vide');await b('Enter my balance').click();await chk('solde');await p.locator('#b').fill('1,250.50');await b('Save').click();A(/\$1,250\.50/.test(await p.locator('main').innerText()));
 await nav('set');await b('Erase everything').click();await chk('effacer');await p.locator('#yes').click();await b('Try an example').click();await p.waitForTimeout(100);await chk('accueil');
 await p.locator('.mini').click();for(const v of['Day','Week','Month','Year']){await b(v).click();await chk(v);}await b('Month').click();await b('Close').click();
 await p.locator('[data-do=occ]').first().click();await chk('occ');await b('Back').click();await p.locator('[data-do=pay]').first().click();

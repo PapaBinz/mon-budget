@@ -12,6 +12,10 @@ const T=s=>p.locator(s),btn=n=>p.getByRole('button',{name:n,exact:true}),shot=n=
 const nav=n=>p.locator(`nav button[data-p=${n}]`).click(),wide=async w=>A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'debordement '+w);
 const add=async(n,a,f,d,o={})=>{await nav('pay');await T('.head [data-do=add]').click();await T('#fn').fill(n);await T('#fa').fill(a);await T('#ff').selectOption(f);await T('#fd').fill(d);if(o.in)await T('#fs').selectOption('1');if(o.end)await T('#fe').fill(o.end);await btn('Enregistrer').click();};
 await p.goto(U);await shot('1');
+// première visite : exemple en noir, rien en mémoire, langue traduite, puis page vide sans confirmation
+A(await T('#exbar').isVisible());A.equal(await p.evaluate(()=>localStorage['mon-budget-v1']),undefined);A.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 0)');A.equal(await T('main .row').count(),6);
+await btn('English').click();A(/Groceries/.test(await T('main').innerText()));await btn('Français').click();A(/Épicerie/.test(await T('main').innerText()));
+await btn('Commencer').click();await p.locator('#yes').click();A(!await T('#exbar').isVisible());A.equal((await st()).items.length,0);await p.evaluate(()=>localStorage.removeItem('mon-budget-v1'));await p.reload();await btn('Commencer').click();A(await btn('Entrer mon solde').isVisible());await p.reload();A(await btn('Entrer mon solde').isVisible());
 await btn('Entrer mon solde').click();await T('#b').fill('1 250,50');await btn('Enregistrer').click();A.equal((await st()).bal,125050);
 await add('Pension','2000','m','2027-01-31',{in:1});
 await add('Auto <b>','170','q','2027-01-08');await add('Loyer','780','m','2027-01-01');await add('Prêt','100','m','2027-01-10',{end:'2027-03-10'});await add('Réparation','50','u','2026-12-30');await add('Café','2,25','j','2026-12-29');await add('Taxes','1850','a','2027-03-01');await add('Épicerie','160','s','2026-12-31');
