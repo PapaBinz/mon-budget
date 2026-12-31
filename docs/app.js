@@ -171,21 +171,38 @@ function listen(){
 dlg.addEventListener('close',()=>{if(rec)hush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec)hush();});
 function reply(){const r=$('#ar');r.innerHTML=aide.answer($('#aq').value);r.hidden=false;const q=$('#as');q.textContent=$('#aq').value.trim();q.hidden=!q.textContent;dlg.scrollTop=0;}
+const lows=R=>'<small'+(R.neg!==null?' class="neg"':'')+'>'+(R.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(R.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(R.low)+', '+dot(short(R.lowD))+'</small>';
+// Petite courbe de l'accueil, même durée que le grand graphique : on la touche pour l'ouvrir
+function mini(){
+  const P=project(),v=P.pts.map(x=>x.b),lo=Math.min(...v),hi=Math.max(...v),k=hi-lo||1,W=100,H=40,y=b=>hi===lo?H/2:H-3-(b-lo)/k*(H-6),x=i=>4+i/(v.length-1)*(W-8);
+  const pts=v.map((b,i)=>x(i).toFixed(1)+' '+y(b).toFixed(1)).join('L'),e=v.length-1,c=S.line||'var(--ac)';
+  const len=span[view]+' '+unit(),neg=P.neg!==null;
+  return'<button class="mini" data-do="chart" aria-label="'+L('Ouvrir le graphique, ','Open the chart, ')+len+(neg?L(', sous zéro à partir du ',', below zero starting ')+short(P.neg):'')+'"><svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="M'+pts+'L'+x(e)+' '+H+'L4 '+H+'Z" fill="'+c+'" opacity=".16"/>'+(lo<0&&hi>0?'<path d="M4 '+y(0).toFixed(1)+'H'+(W-4)+'" stroke="var(--rd)" stroke-dasharray="3 3"/>':'')+'<path d="M'+pts+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+x(e)+'" cy="'+y(v[e]).toFixed(1)+'" r="3" fill="'+c+'"/></svg><span class="'+(neg?'neg':'')+'">'+(neg?L('Sous zéro','Below zero'):len)+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7 1.5h3.500V5M5 10.500H1.500V7M10.500 1.500L7 5M1.500 10.500L5 7"/></svg></span></button>';
+}
+function chartHtml(P){
+  const last=P.pts[P.pts.length-1];
+  let h='<div class="head"><h2 id="dt" tabindex="-1" autofocus>'+L('Graphique','Chart')+'</h2><button data-do="close">'+L('Fermer','Close')+'</button></div><div class="seg">'+[['j',L('Jour','Day')],['s',L('Semaine','Week')],['m',L('Mois','Month')],['a',L('Année','Year')]].map(v=>'<button data-do="view" data-v="'+v[0]+'" aria-pressed="'+(v[0]===view)+'">'+v[1]+'</button>').join('')+'</div>';
+  h+='<div class="gl"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(last.x)+'</small><b class="'+(last.b<0?'neg':'')+'" style="font-size:20px">'+money(last.b)+'</b>'+lows(P)+'</div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
+  return h;
+}
+function chartForm(again){
+  const P=project(),h=chartHtml(P);if(again)dlg.innerHTML=h;else open(h);
+  plot(P);
+}
+const chartAgain=f=>{draw();chartForm(true);const e=dlg.querySelector(f);if(e)e.focus({preventScroll:true});};
+dlg.addEventListener('close',()=>{if(chart){chart.destroy();chart=null;}});
 function home(){
   const n=today(),ev=events(n+400),late=ev.filter(e=>e.due<n),up=ev.filter(e=>e.due>=n),nx=up[0];
   let b=S.bal||0;ev.forEach(e=>{b+=e.t.s*e.a;e.after=b;});
-  const P=project(),last=P.pts[P.pts.length-1],Q=flow(monthOn());
-  const lows=R=>'<small'+(R.neg!==null?' class="neg"':'')+'>'+(R.neg!==null?L('Attention : sous zéro à partir du ','Warning: below zero starting ')+dot(short(R.neg))+' ':'')+L('Le plus bas : ','Lowest: ')+money(R.low)+', '+dot(short(R.lowD))+'</small>';
-  let h='<div class="head"><h1>'+L('Mon budget','My budget')+'</h1><span class="mu">'+fmt(n,{weekday:'short',day:'numeric',month:'long'})+'</span></div>'+banner();
-  if(S.bal===null&&!S.items.length)return h+'<div style="margin-top:12px">'+langs()+'</div><div class="note"><h2 style="margin-top:0">'+L('Pour commencer','Getting started')+'</h2><p>'+L('Entrez le solde de votre compte, puis ajoutez vos paiements et vos revenus. Vous pourrez tout corriger ensuite.','Enter your account balance, then add your payments and income. You can correct everything later.')+'</p><div class="acts"><button class="main" data-do="bal">'+L('Entrer mon solde','Enter my balance')+'</button><button data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button><button data-do="demo">'+L('Essayer avec un exemple','Try an example')+'</button></div></div>';
+  const Q=flow(monthOn());
+  const none=S.bal===null&&!S.items.length;
+  let h='<div class="head"><div><h1>'+L('Mon budget','My budget')+'</h1><small>'+fmt(n,{weekday:'short',day:'numeric',month:'long'})+'</small></div>'+(none?'':'<button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button>')+'</div>'+banner();
+  if(none)return h+'<div style="margin-top:12px">'+langs()+'</div><div class="note"><h2 style="margin-top:0">'+L('Pour commencer','Getting started')+'</h2><p>'+L('Entrez le solde de votre compte, puis ajoutez vos paiements et vos revenus. Vous pourrez tout corriger ensuite.','Enter your account balance, then add your payments and income. You can correct everything later.')+'</p><div class="acts"><button class="main" data-do="bal">'+L('Entrer mon solde','Enter my balance')+'</button><button data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button><button data-do="demo">'+L('Essayer avec un exemple','Try an example')+'</button></div></div>';
   if(S.ex)h+='<div class="note"><p>'+L('Ce sont des chiffres fictifs, pour essayer.','These are made-up numbers, just to try it out.')+'</p><button class="wide" data-do="endDemo">'+L('Effacer l’exemple et commencer','Clear the example and start')+'</button></div>';
   h+='<div class="two" style="margin-top:12px"><button class="tile" data-do="bal"><small>'+L('Solde du compte','Account balance')+'</small>'+big(S.bal||0)+'<small>'+(S.bal===null?L('Touchez pour l’entrer','Tap to enter it'):L('Touchez pour corriger','Tap to correct'))+'</small></button><div class="tile"><small>'+(nx&&nx.t.s>0?L('Prochain revenu','Next income'):L('Prochain paiement','Next payment'))+'</small>'+(nx?big(nx.t.s*nx.a)+'<small>'+esc(nx.t.n)+', '+short(nx.due)+'</small>':'<b>'+L('Aucun','None')+'</b>')+'</div></div>';
   if(late.length)h+='<h2>'+L('À confirmer','To confirm')+'</h2><small>'+L('La date est passée. Touchez Payé ou Reçu si c’est fait.','The date has passed. Tap Paid or Received if it’s done.')+'</small>'+late.slice(0,20).map(e=>evRow(e,true)).join('')+(late.length>20?'<small>'+L('Et ','And ')+(late.length-20)+L(' autres ensuite.',' more after that.')+'</small>':'');
-  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(Q.end)+'</small><b class="'+(Q.b<0?'neg':'')+'" style="font-size:20px">'+money(Q.b)+'</b>'+lows(Q)+'</div><button class="face" data-do="aide" aria-label="'+L('Poser une question à PapaBinZ','Ask PapaBinZ a question')+'">'+FACE+'</button></div>';
+  h+='<div class="line"><div><small>'+L('Solde prévu, ','Expected balance, ')+short(Q.end)+'</small><b class="'+(Q.b<0?'neg':'')+'" style="font-size:20px">'+money(Q.b)+'</b>'+lows(Q)+'</div>'+mini()+'</div>';
   h+='<h2>'+L('À venir','Coming up')+'</h2>'+(up.length?'<small style="margin-bottom:6px">'+L('Sous chaque montant : votre solde ensuite.','Under each amount: your balance after it.')+'</small>'+up.slice(0,more).map(e=>evRow(e)).join('')+(up.length>more?'<button class="wide" data-do="more">'+L('Voir la suite','Show more')+'</button>':'')+(more>6&&up.length>6?'<button class="wide" data-do="less">'+L('Voir moins','Show less')+'</button>':''):'<p class="mu">'+L('Rien de prévu pour l’instant.','Nothing planned yet.')+'</p><button class="main wide" data-do="add">'+L('Ajouter un paiement','Add a payment')+'</button>');
-  h+='<div class="seg">'+[['j',L('Jour','Day')],['s',L('Semaine','Week')],['m',L('Mois','Month')],['a',L('Année','Year')]].map(v=>'<button data-do="view" data-v="'+v[0]+'" aria-pressed="'+(v[0]===view)+'">'+v[1]+'</button>').join('')+'</div>';
-  h+='<div class="gl"><div><h2>'+L('Graphique','Chart')+'</h2><small>'+short(last.x)+L(' : ',': ')+money(last.b)+'</small>'+lows(P)+'</div><select id="span" aria-label="'+L('Durée du graphique','Chart length')+'">'+RANGE[view].map(r=>'<option value="'+r+'"'+(r===span[view]?' selected':'')+'>'+r+' '+unit()+'</option>').join('')+'</select></div><div class="chart"><canvas id="ch" role="img" aria-label="'+L('Solde prévu de ','Expected balance from ')+money(S.bal||0)+L(' aujourd’hui à ',' today to ')+money(last.b)+L(' le ',' on ')+short(last.x)+'"></canvas></div>';
-  setTimeout(()=>plot(P),0);
   return h;
 }
 function banner(){
@@ -329,7 +346,8 @@ document.addEventListener('click',ev=>{
     case'occ':occForm(find());break;
     case'pay':{const e=find();if(e){record(e,true);save();toast(e.t.n+' : '+(e.t.s>0?'r'+L('eçu','eceived'):'p'+L('ayé','aid')));}break;}
     case'undo':{const h=S.hist.find(x=>x.id===b.dataset.id);if(h){S.hist=S.hist.filter(x=>x!==h);if(h.app)S.bal-=h.s*h.a;save();toast(L('Annulé','Undone')+(h.app?L(', solde corrigé',', balance corrected'):''));}break;}
-    case'view':view=b.dataset.v;draw();break;
+    case'chart':chartForm();break;
+    case'view':view=b.dataset.v;chartAgain('[data-v='+view+']');break;
     case'more':more+=12;draw();break;
     case'less':more=6;draw();break;
     case'moreHist':histMax+=60;draw();break;
@@ -345,7 +363,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const e=ev.target;
-  if(e.id==='span'){span[view]=+e.value;draw();}
+  if(e.id==='span'){span[view]=+e.value;chartAgain('#span');}
   if(e.id==='cb'){S.bg=e.value;save();}
   if(e.id==='cl'){S.line=e.value;save();}
   if(e.id==='file'&&e.files[0]){restore(e.files[0]);e.value='';}

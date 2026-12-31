@@ -52,13 +52,13 @@ await ask('solde en 2035','31 décembre 2035');await ask('solde en 2099','50 ans
 await ask('Quel temps fait-il demain ?','pas compris');await ask('Quand vais-je avoir 10 000 $','pas compris');await ask('<img src=x onerror=alert(1)>','pas compris');await ask('  ','Écrivez');
 // même chiffre que la page d'accueil
 const h=(await p.locator('.line').innerText()).replace(/[\u00a0\u202f]/g,' '),d=/Solde prévu, (.*)/.exec(h)[1];const v=/\n([\d ,]+ \$)/.exec(h)[1];await ask('solde '+d,v);
-const gl=(await p.locator('.gl').innerText()).replace(/[\u00a0\u202f]/g,' ');await ask('le plus bas',/Le plus bas : ([\d ,]+ \$)/.exec(gl)[1]);
+await b('Fermer').click();await p.locator('.mini').click();const gl=(await p.locator('.gl').innerText()).replace(/[\u00a0\u202f]/g,' ');await b('Fermer').click();await p.locator('.face').click();await ask('le plus bas',/Le plus bas : ([\d ,]+ \$)/.exec(gl)[1]);
 // les exemples donnent tous une réponse
 for(let i=0;i<await p.locator('.idea').count();i++){await p.locator('.idea').nth(i).click();const t=await p.locator('#ar').innerText();A(!/pas compris/.test(t));}
 await p.locator('.idea').nth(1).click();A(await p.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth;}));await p.screenshot({path:'/tmp/a2.png'});
-await b('Fermer').click();await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a1.png'});await p.locator('.chart').scrollIntoViewIfNeeded();await p.evaluate(()=>{document.querySelector('#scroll').scrollTop=1e5;});
+await b('Fermer').click();await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a1.png'});await p.evaluate(()=>{document.querySelector('#scroll').scrollTop=1e5;});
 {const g=()=>p.evaluate(()=>{const n=document.querySelector('nav').getBoundingClientRect(),c=(document.querySelector('.chart')||document.querySelector('h1')).getBoundingClientRect(),s=document.querySelector('#scroll');return{gap:Math.round(innerHeight-n.bottom),over:c.bottom>n.top,top:s.scrollTop,win:scrollY};});
-let a=await g();A(a.gap===0&&!a.over&&a.top>200&&a.win===0,JSON.stringify(a));await b('Semaine').click();const c=await g();A(c.gap===0&&Math.abs(c.top-a.top)<30,JSON.stringify([a,c]));await b('Mois').click();
+let a=await g();A(a.gap===0&&!a.over&&a.top>20&&a.win===0,JSON.stringify(a));await p.locator('.mini').click();await b('Semaine').click();await b('Fermer').click();const c=await g();A(c.gap===0&&Math.abs(c.top-a.top)<30,JSON.stringify([a,c]));await p.locator('.mini').click();await b('Mois').click();await b('Fermer').click();
 const v=p.viewportSize();await p.locator('.face').click();await p.locator('#aq').focus();await p.setViewportSize({width:v.width,height:380});await p.setViewportSize(v);await b('Fermer').click();a=await g();A(a.gap===0&&a.win===0,JSON.stringify(a));
 await p.locator('nav [data-p=pay]').click();A.equal((await g()).top,0);A.equal((await g()).gap,0);await p.locator('nav [data-p=home]').click();await p.evaluate(()=>{document.querySelector('#scroll').scrollTop=1e5;});}await p.waitForTimeout(100);await p.screenshot({path:'/tmp/a4.png'});
 await p.locator('nav [data-p=set]').click();await b('English').click();await p.locator('nav [data-p=home]').click();await b('Ask PapaBinZ a question').click();

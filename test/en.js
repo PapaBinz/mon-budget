@@ -9,7 +9,7 @@ const chk=async w=>{const t=(await p.locator('main').innerText()).replace('Fran√
 await p.goto(U);await chk('debut');await p.screenshot({path:'/tmp/e1.png'});
 await b('Enter my balance').click();await chk('solde');await p.locator('#b').fill('1,250.50');await b('Save').click();A(/\$1,250\.50/.test(await p.locator('main').innerText()));
 await nav('set');await b('Erase everything').click();await chk('effacer');await p.locator('#yes').click();await b('Try an example').click();await p.waitForTimeout(100);await chk('accueil');
-for(const v of['Day','Week','Month','Year']){await b(v).click();await chk(v);}await b('Month').click();
+await p.locator('.mini').click();for(const v of['Day','Week','Month','Year']){await b(v).click();await chk(v);}await b('Month').click();await b('Close').click();
 await p.locator('[data-do=occ]').first().click();await chk('occ');await b('Back').click();await p.locator('[data-do=pay]').first().click();
 await nav('pay');await chk('pay');await p.locator('.row [data-do=edit]').first().click();await chk('form');await b('Back').click();
 await nav('hist');await chk('hist');await nav('set');await chk('set');await p.waitForTimeout(2800);await p.screenshot({path:'/tmp/e2.png',fullPage:true});
