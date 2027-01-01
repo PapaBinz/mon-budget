@@ -107,7 +107,7 @@ function project(){
   const end=pts[pts.length-1],{cum,low,lowD,neg}=flow(end);
   const lab=x=>x===n?L('auj.','today'):view==='a'?String(D(x).y):view==='m'?fmt(x,{month:'short',year:'2-digit'}):fmt(x,{day:'numeric',month:'short'});
   // Le premier point est le solde réel d'aujourd'hui
-  return{pts:pts.map((x,i)=>({x,l:lab(x),b:i?cum[x-n]:(S.bal||0)})),low,lowD,neg,end};
+  return{pts:pts.map((x,i)=>({x,l:lab(x),b:i?cum[x-n]:(S.bal||0)})),low,lowD,neg,end,cum};
 }
 /* ---------- couleurs ---------- */
 const THEMES=[['Vert pâle','#d9f0dc','Pale green'],['Bleu pâle','#d8eaf8','Pale blue'],['Lilas','#e8def5','Lilac'],['Rose pâle','#f9dfe6','Pale pink'],['Pêche','#fde3d0','Peach'],['Jaune pâle','#fbf3c9','Pale yellow'],['Menthe','#cdf0e6','Mint'],['Sable','#f3ead9','Sand'],['Blanc','#ffffff','White'],['Gris pâle','#e6e9eb','Pale grey'],['Vert forêt','#10281e','Forest green'],['Bordeaux','#30121b','Burgundy'],['Bleu nuit','#0d1b33','Night blue'],['Sombre','#121414','Dark'],['Noir','#000000','Black']];
@@ -188,6 +188,7 @@ function chartHtml(P){
 }
 function chartForm(again){
   const P=project(),h=chartHtml(P);if(again)dlg.innerHTML=h;else open(h);
+  dlg.classList.add('full');
   plot(P);
 }
 const chartAgain=f=>{draw();chartForm(true);const e=dlg.querySelector(f);if(e)e.focus({preventScroll:true});};
@@ -213,9 +214,33 @@ function banner(){
 function plot(P){
   const c=$('#ch');if(chart){chart.destroy();chart=null;}if(!c)return;
   const p=pal(),col=S.line||p.ac,f={family:'Figtree, system-ui, sans-serif',size:13};
-  chart=new Chart(c,{type:'line',data:{labels:P.pts.map(x=>x.l),datasets:[{data:P.pts.map(x=>x.b/100),borderColor:col,backgroundColor:col,borderWidth:2.5,pointRadius:P.pts.length>31?0:3,pointHitRadius:18}]},
-    options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,titleFont:f,bodyFont:f,callbacks:{title:i=>short(P.pts[i[0].dataIndex].x),label:i=>money(Math.round(i.parsed.y*100))}}},
-    scales:{x:{ticks:{color:p.mu,font:f,maxTicksLimit:5,maxRotation:0},grid:{display:false},border:{color:p.ln}},y:{ticks:{color:p.mu,font:f,maxTicksLimit:5,callback:v=>cur(v)},grid:{color:x=>x.tick.value===0?p.tx:p.ln},border:{display:false}}}}});
+  // Jusqu'à 400 jours : le solde de chaque jour, pour ne manquer aucun creux. Plus long : un point par période.
+  const n=today(),E=P.end-n,daily=E<=400,pts=daily?P.cum.map((v,i)=>({x:i,y:v/100})):P.pts.map(q=>({x:q.x-n,y:q.b/100}));
+  const last=pts[pts.length-1],low=daily&&P.lowD>=n?{x:P.lowD-n,y:P.low/100}:null,zero=pts.some(q=>q.y<0);
+  const a=(k)=>'rgba('+rgb(col)+','+k+')';
+  const marks=w=>{
+    const m=Math.max(3,Math.floor(w/88)),o=[];
+    if(view==='j'||view==='s'){const u=view==='s'?7:1,st=Math.ceil(E/u/m)*u;for(let x=0;x<=E;x+=st)o.push({value:x,label:x?fmt(n+x,{day:'numeric',month:'short'}):L('auj.','today')});return o;}
+    const t=D(n),u=view==='a'?12:1,N=Math.ceil(E/30.4/u),st=Math.ceil(N/m)*u;
+    for(let i=view==='a'?12-t.m:1;;i+=st){const x=dn(t.y,t.m+i,1)-n;if(x>E)break;o.push({value:x,label:view==='a'?String(D(n+x).y):fmt(n+x,{month:'short',year:'2-digit'})});}
+    return o;
+  };
+  const deco={id:'deco',afterDatasetsDraw(g){
+    const k=g.ctx,A=g.chartArea,X=v=>g.scales.x.getPixelForValue(v),Y=v=>g.scales.y.getPixelForValue(v),dot=(q,r,fill)=>{k.beginPath();k.arc(X(q.x),Y(q.y),r,0,7);k.fillStyle=fill;k.fill();k.lineWidth=2;k.strokeStyle=col;k.stroke();};
+    k.save();
+    const act=g.tooltip&&g.tooltip.getActiveElements()[0];
+    if(act){k.beginPath();k.moveTo(act.element.x,A.top);k.lineTo(act.element.x,A.bottom);k.lineWidth=1;k.strokeStyle=p.mu;k.stroke();}
+    dot(last,3.5,col);
+    if(low){dot(low,4.5,p.bg);
+      const tx=money(P.low)+', '+short(P.lowD);k.font='600 13px Figtree, system-ui, sans-serif';const w=k.measureText(tx).width+14,x=Math.min(Math.max(X(low.x)-w/2,A.left+2),A.right-w),y=Y(low.y)+34>A.bottom?Y(low.y)-36:Y(low.y)+11;
+      k.fillStyle=p.cd;k.strokeStyle=p.ln;k.lineWidth=1;k.beginPath();k.roundRect(x,y,w,24,7);k.fill();k.stroke();k.fillStyle=P.low<0?p.rd:p.tx;k.textBaseline='middle';k.fillText(tx,x+7,y+12.5);}
+    k.restore();
+  }};
+  chart=new Chart(c,{type:'line',plugins:[deco],data:{datasets:[{data:pts,parsing:false,stepped:daily,borderColor:col,borderWidth:1.5,borderJoinStyle:'round',pointRadius:0,pointHoverRadius:4,pointHoverBackgroundColor:col,pointHoverBorderColor:p.bg,
+      fill:'origin',backgroundColor:g=>{const A=g.chart.chartArea;if(!A)return a(.2);const q=g.chart.ctx.createLinearGradient(0,A.top,0,A.bottom);q.addColorStop(0,a(.42));q.addColorStop(1,a(.03));return q;}}]},
+    options:{animation:false,responsive:true,maintainAspectRatio:false,layout:{padding:{top:8,right:6}},interaction:{mode:'index',axis:'x',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:p.cd,titleColor:p.tx,bodyColor:p.tx,borderColor:p.mu,borderWidth:1,titleFont:f,bodyFont:{...f,size:16,weight:700},padding:10,caretSize:0,callbacks:{title:i=>short(n+i[0].parsed.x),label:i=>money(Math.round(i.parsed.y*100))}}},
+    scales:{x:{type:'linear',min:0,max:E,afterBuildTicks:s=>{s.ticks=marks(s.chart.width-60);},ticks:{autoSkip:false,color:p.mu,font:f,maxRotation:0,align:'inner',callback:(v,i,t)=>t[i].label},grid:{display:false},border:{color:p.ln}},
+      y:{beginAtZero:true,ticks:{color:p.mu,font:f,maxTicksLimit:7,callback:v=>cur(v)},grid:{lineWidth:g=>g.tick.value===0?1.25:.5,color:g=>g.tick.value===0?(zero?p.rd:p.mu):p.ln},border:{display:false}}}}});
 }
 function payPage(){
   const all=S.items.map(t=>({t,e:next(t)})),on=all.filter(x=>x.e),off=all.filter(x=>!x.e);
@@ -253,7 +278,7 @@ function draw(){
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.p===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 /* ---------- fenêtres ---------- */
-function open(html){dlg.innerHTML=html;dlg.showModal();dlg.scrollTop=0;}
+function open(html){dlg.classList.remove('full');dlg.innerHTML=html;dlg.showModal();dlg.scrollTop=0;}
 const close=()=>dlg.close();
 const fail=m=>{const e=dlg.querySelector('.err');e.textContent=m;e.setAttribute('role','alert');};
 function ask(title,text,yes,fn){open('<h2 id="dt" tabindex="-1" autofocus>'+title+'</h2><p>'+text+'</p><div class="acts" style="margin-top:14px"><button class="danger" id="yes">'+yes+'</button><button class="main" data-do="close">'+L('Retour','Back')+'</button></div>');$('#yes').onclick=()=>{close();fn();};}
